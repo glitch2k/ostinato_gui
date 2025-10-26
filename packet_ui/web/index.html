@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Basic Packet Builder | Ostinato GUI</title>
+
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111827;
+    --border: #1e293b;
+    --muted: #94a3b8;
+    --text: #e2e8f0;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --err: #ef4444;
+    --warn: #f59e0b;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", system-ui, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+
+  header {
+    background: linear-gradient(90deg, #0b1220, #0b1729);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  header p {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+  }
+
+  main {
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem 4rem;
+  }
+
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    padding: 1.25rem;
+  }
+
+  section h2 {
+    font-size: 1.1rem;
+    margin-top: 0;
+    color: var(--accent);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .field {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  label {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  input,
+  select,
+  textarea {
+    background: #0b1323;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  button {
+    cursor: pointer;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #0b1323;
+    color: var(--text);
+    transition: background 0.15s, border 0.15s;
+  }
+
+  button.primary {
+    border-color: var(--accent);
+    color: #e0faff;
+  }
+
+  button.ok {
+    border-color: var(--ok);
+  }
+
+  button.warn {
+    border-color: var(--warn);
+  }
+
+  button.err {
+    border-color: var(--err);
+  }
+
+  button:hover {
+    background: #16233d;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.err { background: var(--err); }
+  .dot.warn { background: var(--warn); }
+
+  pre {
+    background: #0b1323;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    overflow: auto;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 700px) {
+    .row { flex-direction: column; }
+  }
+</style>
+</head>
+
+<body>
+  <header>
+    <h1>Basic Packet Builder</h1>
+    <p>Construct and send a simple Layer 3/4 packet stream using the Ostinato engine.</p>
+  </header>
+
+  <main>
+    <!-- Packet Overview -->
+    <section>
+      <h2>Packet Overview</h2>
+      <div class="row">
+        <div class="field"><label>Stream Name</label><input id="stream_name" type="text" value="Test_Stream_1"></div>
+        <div class="field"><label>Rate (pps)</label><input id="pps" type="number" value="1000" min="1" max="10000000"></div>
+        <div class="field"><label>Duration (seconds)</label><input id="duration" type="number" value="10" min="0" max="3600"></div>
+        <div class="field"><label>Repeat</label>
+          <select id="repeat">
+            <option value="false">No</option>
+            <option value="true">Yes</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1 1 100%">
+          <label>Description</label>
+          <textarea id="desc" placeholder="Optional notes..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layer 3 -->
+    <section>
+      <h2>Layer 3 – Network</h2>
+      <div class="row">
+        <div class="field"><label>Source IP</label><input id="src_ip" type="text" placeholder="192.168.1.10"></div>
+        <div class="field"><label>Destination IP</label><input id="dst_ip" type="text" placeholder="192.168.1.100"></div>
+        <div class="field"><label>Protocol</label>
+          <select id="protocol">
+            <option>TCP</option>
+            <option>UDP</option>
+            <option>ICMP</option>
+          </select>
+        </div>
+        <div class="field"><label>TTL</label><input id="ttl" type="number" placeholder="64" min="1" max="255"></div>
+        <div class="field"><label>DSCP</label><input id="dscp" type="number" placeholder="0" min="0" max="63"></div>
+      </div>
+      <p class="hint">Protocol selection affects the available Layer 4 options below.</p>
+    </section>
+
+    <!-- Layer 4 -->
+    <section id="l4_section">
+      <h2>Layer 4 – Transport</h2>
+
+      <!-- TCP/UDP -->
+      <div id="l4_tcpudp">
+        <div class="row">
+          <div class="field"><label>Source Port</label><input id="src_port" type="number" placeholder="12345" min="1" max="65535"></div>
+          <div class="field"><label>Destination Port</label><input id="dst_port" type="number" placeholder="80" min="1" max="65535"></div>
+        </div>
+
+        <div class="row">
+          <div class="field"><label>Payload Type</label>
+            <select id="payload_type">
+              <option>Random</option>
+              <option>Pattern</option>
+              <option>File</option>
+            </select>
+          </div>
+          <div class="field" id="payload_pattern_wrap" style="display:none;">
+            <label>Pattern (1–128 chars)</label>
+            <input id="payload_pattern" type="text" placeholder="ABCD">
+          </div>
+          <div class="field" id="payload_length_wrap">
+            <label>Length (0–1500 bytes)</label>
+            <input id="payload_length" type="number" value="64" min="0" max="1500">
+          </div>
+        </div>
+      </div>
+
+      <!-- ICMP -->
+      <div id="l4_icmp" style="display:none;">
+        <div class="row">
+          <div class="field"><label>ICMP Type</label><input id="icmp_type" type="number" value="8" min="0" max="255"></div>
+          <div class="field"><label>ICMP Code</label><input id="icmp_code" type="number" value="0" min="0" max="255"></div>
+          <div class="field"><label>Payload Length</label><input id="icmp_length" type="number" value="64" min="0" max="1500"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section>
+      <h2>Controls</h2>
+      <div class="actions">
+        <button id="btn_validate" class="warn">Validate</button>
+        <button id="btn_preview">Preview</button>
+        <button id="btn_send" class="primary">Send Stream</button>
+        <button id="btn_stop" class="err">Stop</button>
+        <button id="btn_reset">Reset</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section>
+      <h2>Results / Logs</h2>
+      <div class="status">
+        <span id="status_dot" class="dot"></span>
+        <span id="status_txt">Idle</span>
+      </div>
+
+      <div class="row">
+        <div class="field"><label>Packets Sent</label><input id="stat_sent" readonly value="0"></div>
+        <div class="field"><label>PPS</label><input id="stat_pps" readonly value="0"></div>
+        <div class="field"><label>Errors</label><input id="stat_err" readonly value="0"></div>
+        <div class="field"><label>Elapsed (s)</label><input id="stat_elapsed" readonly value="0"></div>
+      </div>
+
+      <label>Preview / API Response</label>
+      <pre id="log_box">{}</pre>
+    </section>
+  </main>
+
+<script>
+const API = location.origin;
+const $ = id => document.getElementById(id);
+const dot = $("status_dot"), txt = $("status_txt"), log = $("log_box");
+
+function setStatus(style, message) {
+  dot.className = "dot " + (style || "");
+  txt.textContent = message || "Idle";
+}
+
+function toggleL4() {
+  const p = $("protocol").value.toLowerCase();
+  $("l4_tcpudp").style.display = (p === "icmp") ? "none" : "block";
+  $("l4_icmp").style.display = (p === "icmp") ? "block" : "none";
+}
+$("protocol").addEventListener("change", toggleL4);
+
+function togglePayload() {
+  const t = $("payload_type").value.toLowerCase();
+  $("payload_pattern_wrap").style.display = (t === "pattern") ? "block" : "none";
+  $("payload_length_wrap").style.display = (t === "random") ? "block" : "none";
+}
+$("payload_type").addEventListener("change", togglePayload);
+
+function buildSpec() {
+  const proto = $("protocol").value.toLowerCase();
+  const spec = {
+    stream_name: $("stream_name").value,
+    src_ip: $("src_ip").value,
+    dst_ip: $("dst_ip").value,
+    protocol: proto,
+    pps: +$("pps").value,
+    duration: +$("duration").value,
+    repeat: $("repeat").value === "true"
+  };
+
+  if (proto === "icmp") {
+    spec.icmp_type = +$("icmp_type").value;
+    spec.icmp_code = +$("icmp_code").value;
+    spec.length = +$("icmp_length").value;
+  } else {
+    spec.src_port = +$("src_port").value;
+    spec.dst_port = +$("dst_port").value;
+    const pt = $("payload_type").value.toLowerCase();
+    const payload = { type: pt };
+    if (pt === "pattern") payload.pattern = $("payload_pattern").value;
+    if (pt === "random") payload.length = +$("payload_length").value;
+    spec.payload = payload;
+  }
+  return spec;
+}
+
+async function postJSON(url, body) {
+  const r = await fetch(API + url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, data };
+}
+
+$("btn_preview").addEventListener("click", () => {
+  const s = buildSpec();
+  log.textContent = JSON.stringify(s, null, 2);
+  setStatus("", "Preview built");
+});
+
+$("btn_validate").addEventListener("click", async () => {
+  const { ok, data } = await postJSON("/api/validate_packet", buildSpec());
+  log.textContent = JSON.stringify(data, null, 2);
+  setStatus(ok ? "ok" : "err", ok ? "Validation OK" : "Validation Failed");
+});
+
+$("btn_send").addEventListener("click", async () => {
+  const { ok, data } = await postJSON("/api/send_packet", buildSpec());
+  log.textContent = JSON.stringify(data, null, 2);
+  setStatus(ok ? "ok" : "err", ok ? "Stream Started" : "Send Failed");
+});
+
+$("btn_stop").addEventListener("click", async () => {
+  const s = buildSpec();
+  const { ok, data } = await postJSON("/api/stop_packet", { stream_name: s.stream_name });
+  log.textContent = JSON.stringify(data, null, 2);
+  setStatus(ok ? "ok" : "err", ok ? "Stream Stopped" : "Stop Failed");
+});
+
+$("btn_reset").addEventListener("click", () => location.reload());
+
+async function pollStats() {
+  const name = $("stream_name").value;
+  const { ok, data } = await postJSON("/api/get_stats", { stream_name: name });
+  if (ok) {
+    $("stat_sent").value = data.sent ?? 0;
+    $("stat_pps").value = data.pps ?? 0;
+    $("stat_err").value = 0;
+    $("stat_elapsed").value = data.elapsed ?? 0;
+  }
+}
+setInterval(pollStats, 1000);
+</script>
+</body>
+</html>
